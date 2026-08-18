@@ -2120,8 +2120,40 @@ def build_execute_code_schema(enabled_sandbox_tools: set = None,
             "so project deps (pandas, etc.) and relative paths work like in terminal()."
         )
 
+    # Independent read-only work already has native, non-execution paths. Keep
+    # it off this arbitrary-Python surface, and name only tools actually enabled
+    # for the session.
+    native_guidance = []
+    native_web_tools = [
+        name for name in ("web_search", "web_extract")
+        if name in enabled_sandbox_tools
+    ]
+    if native_web_tools:
+        native_guidance.append(
+            f"For read-only web research, call {' and '.join(native_web_tools)} directly, "
+            "even for multiple independent queries"
+        )
+    native_repo_tools = [
+        name for name in ("read_file", "search_files")
+        if name in enabled_sandbox_tools
+    ]
+    if native_repo_tools:
+        native_guidance.append(
+            f"for ordinary repository discovery, call {' and '.join(native_repo_tools)} "
+            "directly"
+        )
+    if native_guidance:
+        routing_guidance = (
+            "; ".join(native_guidance)
+            + "; do not wrap those calls in execute_code, which remains approval-gated "
+              "arbitrary code execution. "
+        )
+    else:
+        routing_guidance = ""
+
     description = (
         "Run a Python script that calls Hermes tools programmatically. "
+        f"{routing_guidance}"
         "Use when you need 3+ tool calls with logic between them: "
         "filtering/reducing large outputs before they enter context, "
         "conditional branching, or loops (N pages/files, retry on failure). "
