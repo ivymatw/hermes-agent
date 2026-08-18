@@ -467,8 +467,44 @@ class TestBuildExecuteCodeSchema(unittest.TestCase):
         self.assertIn("read_file(", desc)
         self.assertNotIn("web_search(", desc)
         self.assertNotIn("web_extract(", desc)
+        self.assertNotIn("read-only web research", desc)
+        self.assertIn("call read_file directly", desc)
+        self.assertNotIn("call read_file and search_files directly", desc)
         self.assertNotIn("write_file(", desc)
 
+    def test_read_only_web_research_stays_on_native_tools(self):
+        desc = build_execute_code_schema({"web_search", "web_extract"})["description"]
+
+        self.assertIn("call web_search and web_extract directly", desc)
+        self.assertIn("even for multiple independent queries", desc)
+        self.assertIn("approval-gated arbitrary code execution", desc)
+        self.assertNotIn("ordinary repository discovery", desc)
+
+    def test_native_web_guidance_only_names_enabled_tools(self):
+        desc = build_execute_code_schema({"web_search", "terminal"})["description"]
+
+        self.assertIn("call web_search directly", desc)
+        self.assertNotIn("call web_search and web_extract directly", desc)
+
+    def test_repository_discovery_stays_on_native_tools(self):
+        desc = build_execute_code_schema({"read_file", "search_files"})["description"]
+
+        self.assertIn("ordinary repository discovery", desc)
+        self.assertIn("call read_file and search_files directly", desc)
+        self.assertIn("approval-gated arbitrary code execution", desc)
+
+    def test_native_repo_guidance_only_names_enabled_tools(self):
+        desc = build_execute_code_schema({"search_files", "terminal"})["description"]
+
+        self.assertIn("call search_files directly", desc)
+        self.assertNotIn("call read_file and search_files directly", desc)
+
+    def test_no_native_routing_guidance_without_relevant_tools(self):
+        desc = build_execute_code_schema({"terminal", "write_file"})["description"]
+
+        self.assertNotIn("read-only web research", desc)
+        self.assertNotIn("ordinary repository discovery", desc)
+        self.assertNotIn("approval-gated arbitrary code execution", desc)
 
     def test_none_defaults_to_all_tools(self):
         schema_none = build_execute_code_schema(None)
